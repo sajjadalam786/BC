@@ -30,3 +30,11 @@ function csrf_check(): void
         exit('Bad CSRF token, reload the page.');
     }
 }
+
+/** Gate for form pages: sends guests to the admin login. */
+function require_admin(): void
+{
+    if (admin_id()) return;
+    header('Location: admin/');
+    exit;
+}

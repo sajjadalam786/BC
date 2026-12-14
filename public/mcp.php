@@ -1,6 +1,7 @@
 <?php
 require __DIR__ . '/../src/db.php';
 require __DIR__ . '/../src/mcp.php';
+require __DIR__ . '/../src/settings.php';
 
 header('Content-Type: application/json');
 
@@ -30,9 +31,7 @@ if (!is_array($msg) || array_is_list($msg)) {
     reply(400, ['jsonrpc' => '2.0', 'id' => null, 'error' => ['code' => -32700, 'message' => 'Expected one JSON-RPC object']]);
 }
 
-$scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
-$baseUrl = $scheme . '://' . $_SERVER['HTTP_HOST'] . rtrim(dirname($_SERVER['SCRIPT_NAME']), '/');
-$baseUrl = preg_replace('#/public$#', '', $baseUrl); // root .htaccess hides /public
+$baseUrl = site_url();
 
 try {
     $res = mcp_handle($msg, $token, $baseUrl);

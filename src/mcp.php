@@ -66,6 +66,9 @@ function mcp_tools(string $scope): array
             'inputSchema' => ['type' => 'object', 'properties' => $fields, 'required' => array_values(array_diff(FIELDS, OPTIONAL))]];
         $tools[] = ['name' => 'update_declaration', 'description' => 'Update an existing declaration. Send id plus only the fields to change.',
             'inputSchema' => ['type' => 'object', 'properties' => ['id' => ['type' => 'integer']] + $fields, 'required' => ['id']]];
+        $tools[] = ['name' => 'delete_declaration', 'description' => 'Permanently delete a declaration. Ask the user first; pass confirm=true.',
+            'inputSchema' => ['type' => 'object', 'properties' => ['id' => ['type' => 'integer'], 'confirm' => ['type' => 'boolean']], 'required' => ['id', 'confirm']],
+            'annotations' => ['destructiveHint' => true]];
     }
     return $tools;
 }
@@ -94,6 +97,12 @@ function mcp_call(string $name, array $args, string $scope, string $baseUrl): ar
         case 'get_declaration':
             $row = find_declaration((int)($args['id'] ?? 0));
             return $row ? mcp_text($json($row + ['url' => "$baseUrl/index.php?id={$row['id']}"])) : mcp_text('Not found', true);
+
+        case 'delete_declaration':
+            if (($args['confirm'] ?? false) !== true) return mcp_text('Not deleted: pass confirm=true after the user agrees.', true);
+            $st = db()->prepare('DELETE FROM declarations WHERE id = ?');
+            $st->execute([(int)($args['id'] ?? 0)]);
+            return $st->rowCount() ? mcp_text('Deleted #' . (int)$args['id']) : mcp_text('Not found', true);
 
         case 'create_declaration':
         case 'update_declaration':

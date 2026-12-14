@@ -1,5 +1,7 @@
 <?php
 require __DIR__ . '/../src/db.php';
+require __DIR__ . '/../src/auth.php';
+require_admin();
 require __DIR__ . '/../src/declaration.php';
 
 $id = (int)($_GET['id'] ?? 0);
@@ -44,7 +46,8 @@ function ta(string $name): string
 <body>
 <nav class="toolbar">
     <a href="index.php">+ New Form</a>
-    <a href="list.php">All Forms</a>
+    <a href="admin/?page=forms">All Forms</a>
+    <a href="admin/">Dashboard</a>
     <?php if ($id): ?><button type="button" onclick="window.print()">Print</button><?php endif ?>
     <?php if ($saved): ?><span class="ok">जतन केले (Saved) #<?= $id ?></span><?php endif ?>
     <?php if ($errors): ?><span class="err">कृपया लाल रंगातील रकाने तपासा (Please fix highlighted fields)</span><?php endif ?>

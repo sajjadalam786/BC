@@ -15,4 +15,7 @@ assert(mcp_handle(['jsonrpc' => '2.0', 'method' => 'notifications/initialized'],
 assert(mcp_handle(['jsonrpc' => '2.0', 'id' => 3, 'method' => 'nope'], $rw, '')['error']['code'] === -32601, 'unknown method');
 $init = mcp_handle(['jsonrpc' => '2.0', 'id' => 4, 'method' => 'initialize', 'params' => ['protocolVersion' => '1999-01-01']], $rw, '');
 assert($init['result']['protocolVersion'] === MCP_VERSIONS[0], 'falls back to latest protocol');
+assert(in_array('delete_declaration', $names($rw), true) && !in_array('delete_declaration', $names($ro), true), 'delete only on write');
+$r = mcp_handle(['jsonrpc' => '2.0', 'id' => 5, 'method' => 'tools/call', 'params' => ['name' => 'delete_declaration', 'arguments' => ['id' => 1]]], $rw, '');
+assert($r['result']['isError'] === true, 'delete needs confirm=true');
 echo "OK\n";
