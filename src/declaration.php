@@ -7,6 +7,13 @@ const FIELDS = [
     'address_at_birth', 'permanent_address',
 ];
 const OPTIONAL = ['mother_aadhaar', 'father_aadhaar'];
+// Max characters per field: what the printed A4 sheet has room for (all at max still prints on one page).
+const LIMITS = [
+    'applicant_name' => 60, 'applicant_address' => 120, 'relation' => 20, 'birth_place' => 80,
+    'child_name_mr' => 60, 'child_name_en' => 45, 'birth_date_words' => 60,
+    'mother_name_mr' => 60, 'mother_name_en' => 45, 'father_name_mr' => 60, 'father_name_en' => 45,
+    'address_at_birth' => 200, 'permanent_address' => 200,
+];
 
 /** Returns [cleanData, errors]. */
 function validate(array $in): array
@@ -15,7 +22,10 @@ function validate(array $in): array
     $err = [];
     foreach (FIELDS as $f) {
         $d[$f] = trim((string)($in[$f] ?? ''));
+        // Single-line on the paper form: fold pasted line breaks/extra spaces (only the two address boxes are multi-line).
+        if (!in_array($f, ['address_at_birth', 'permanent_address'], true)) $d[$f] = preg_replace('/\s+/u', ' ', $d[$f]);
         if ($d[$f] === '' && !in_array($f, OPTIONAL, true)) $err[$f] = 'आवश्यक / Required';
+        elseif (isset(LIMITS[$f]) && mb_strlen($d[$f]) > LIMITS[$f]) $err[$f] = 'जास्तीत जास्त ' . LIMITS[$f] . ' अक्षरे / Max ' . LIMITS[$f] . ' characters';
     }
     foreach (['child_name_en', 'mother_name_en', 'father_name_en'] as $f) $d[$f] = strtoupper($d[$f]);
     foreach (OPTIONAL as $f) {

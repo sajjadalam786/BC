@@ -21,33 +21,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $row = find_declaration($id) ?? exit('Record not found');
 }
 
-/** Input on screen; in print, $print html or the value as plain text (inputs can't wrap, so long values got cut). */
-function f(string $name, string $type = 'text', string $extra = '', ?string $print = null): string
+function f(string $name, string $type = 'text', string $extra = ''): string
 {
     global $row, $errors;
     $cls = isset($errors[$name]) ? ' class="bad"' : '';
     $title = isset($errors[$name]) ? ' title="' . e($errors[$name]) . '"' : '';
-    $input = "<input type=\"$type\" name=\"$name\" value=\"" . e($row[$name] ?? '') . "\"$cls$title $extra>";
-    return '<span class="screen-only">' . $input . '</span>' . ($print ?? pv($type === 'date' && $row[$name] ? date('d/m/Y', strtotime($row[$name])) : $row[$name]));
+    $max = isset(LIMITS[$name]) ? ' maxlength="' . LIMITS[$name] . '"' : '';
+    return "<input type=\"$type\" name=\"$name\" value=\"" . e($row[$name] ?? '') . "\"$cls$title$max $extra>";
 }
-function pv(?string $v): string
+/** Aadhaar input drawn over 12 bordered cells (real borders stay exact in PDF; a background gradient drifted). */
+function boxes(string $name): string
 {
-    // shortcut: font steps by character count, not measured width; enough to keep 200-char values on one A4 page.
-    $len = mb_strlen((string)$v);
-    $size = $len === 0 ? ' empty' : ($len > 120 ? ' xlong' : ($len > 60 ? ' long' : ''));
-    return '<span class="print-only pv' . $size . '">' . e($v) . '</span>';
+    return '<span class="boxwrap">' . f($name, 'text', 'class="boxes" inputmode="numeric" maxlength="12" pattern="\d{12}"')
+        . '<span class="cells-bg" aria-hidden="true">' . str_repeat('<i></i>', 12) . '</span></span>';
 }
-/** Print-only row of $n boxed cells, one character each, like the paper form. */
-function cells(?string $v, int $n): string
-{
-    $c = str_split(str_pad((string)$v, $n));
-    return '<span class="cells print-only">' . implode('', array_map(fn($ch) => '<i>' . e(trim($ch)) . '</i>', $c)) . '</span>';
-}
-function ta(string $name): string
+/** Textarea that grows with its text, so long values wrap on screen and in the PDF alike. */
+function ta(string $name, int $rows = 2, string $class = ''): string
 {
     global $row, $errors;
-    $cls = isset($errors[$name]) ? ' bad' : '';
-    return "<textarea name=\"$name\" rows=\"3\" class=\"screen-only$cls\">" . e($row[$name] ?? '') . '</textarea>' . pv($row[$name]);
+    $cls = trim("grow $class" . (isset($errors[$name]) ? ' bad' : ''));
+    return "<textarea name=\"$name\" rows=\"$rows\" maxlength=\"" . LIMITS[$name] . "\" class=\"$cls\">" . e($row[$name] ?? '') . '</textarea>';
 }
 ?>
 <!DOCTYPE html>
@@ -70,8 +63,8 @@ function ta(string $name): string
 
 <form method="post" class="paper">
     <div class="head-right">
-        <label>अर्जदाराचे पुर्ण नांव : <?= f('applicant_name') ?></label>
-        <label>पत्ता - <?= f('applicant_address') ?></label>
+        <label>अर्जदाराचे पुर्ण नांव : <?= ta('applicant_name', 1, 'line') ?></label>
+        <label>पत्ता - <?= ta('applicant_address', 1, 'line') ?></label>
         <label>दिनांक– <?= f('application_date', 'date') ?></label>
     </div>
 
@@ -96,19 +89,19 @@ function ta(string $name): string
     </p>
 
     <table class="grid">
-        <tr><th rowspan="2">बालकाचे नाव<small>Child name</small></th><td class="sub">मराठी</td><td><?= f('child_name_mr') ?></td></tr>
-        <tr><td class="sub">इंग्रजी <small>(Capital letter)</small></td><td><?= f('child_name_en', 'text', 'class="caps"') ?></td></tr>
+        <tr><th rowspan="2">बालकाचे नाव<small>Child name</small></th><td class="sub">मराठी</td><td><?= ta('child_name_mr', 1, 'line') ?></td></tr>
+        <tr><td class="sub">इंग्रजी <small>(Capital letter)</small></td><td><?= ta('child_name_en', 1, 'line caps') ?></td></tr>
 
-        <tr><th rowspan="2">जन्म दिनांक<small>Birth Date</small></th><td class="sub">अंकी</td><td><?= f('birth_date', 'date', '', cells($row['birth_date'] ? date('dmY', strtotime($row['birth_date'])) : '', 8)) ?></td></tr>
-        <tr><td class="sub">अक्षरी</td><td><?= f('birth_date_words') ?></td></tr>
+        <tr><th rowspan="2">जन्म दिनांक<small>Birth Date</small></th><td class="sub">अंकी</td><td><?= f('birth_date', 'date') ?></td></tr>
+        <tr><td class="sub">अक्षरी</td><td><?= ta('birth_date_words', 1, 'line') ?></td></tr>
 
-        <tr><th rowspan="2">आईचे पूर्ण नाव<small>Mother's full Name</small></th><td class="sub">मराठी</td><td><?= f('mother_name_mr') ?></td></tr>
-        <tr><td class="sub">इंग्रजी <small>(Capital letter)</small></td><td><?= f('mother_name_en', 'text', 'class="caps"') ?></td></tr>
-        <tr><th colspan="2">आईचा आधार कार्ड क्रमांक (असल्यास)</th><td><?= f('mother_aadhaar', 'text', 'class="boxes" inputmode="numeric" maxlength="12" pattern="\d{12}"', cells($row['mother_aadhaar'], 12)) ?></td></tr>
+        <tr><th rowspan="2">आईचे पूर्ण नाव<small>Mother's full Name</small></th><td class="sub">मराठी</td><td><?= ta('mother_name_mr', 1, 'line') ?></td></tr>
+        <tr><td class="sub">इंग्रजी <small>(Capital letter)</small></td><td><?= ta('mother_name_en', 1, 'line caps') ?></td></tr>
+        <tr><th colspan="2">आईचा आधार कार्ड क्रमांक (असल्यास)</th><td><?= boxes('mother_aadhaar') ?></td></tr>
 
-        <tr><th rowspan="2">वडिलांचे पूर्ण नाव<small>Father's full Name</small></th><td class="sub">मराठी</td><td><?= f('father_name_mr') ?></td></tr>
-        <tr><td class="sub">इंग्रजी <small>(Capital letter)</small></td><td><?= f('father_name_en', 'text', 'class="caps"') ?></td></tr>
-        <tr><th colspan="2">वडिलांचा आधार कार्ड क्रमांक (असल्यास)</th><td><?= f('father_aadhaar', 'text', 'class="boxes" inputmode="numeric" maxlength="12" pattern="\d{12}"', cells($row['father_aadhaar'], 12)) ?></td></tr>
+        <tr><th rowspan="2">वडिलांचे पूर्ण नाव<small>Father's full Name</small></th><td class="sub">मराठी</td><td><?= ta('father_name_mr', 1, 'line') ?></td></tr>
+        <tr><td class="sub">इंग्रजी <small>(Capital letter)</small></td><td><?= ta('father_name_en', 1, 'line caps') ?></td></tr>
+        <tr><th colspan="2">वडिलांचा आधार कार्ड क्रमांक (असल्यास)</th><td><?= boxes('father_aadhaar') ?></td></tr>
 
         <tr><th>जन्माच्या वेळी आई वडिलांचा पत्ता<small>Address - At time of Birth</small></th><td colspan="2"><?= ta('address_at_birth') ?></td></tr>
         <tr><th>आई वडिलांचा कायमचा पत्ता<small>Permanent Address</small></th><td colspan="2"><?= ta('permanent_address') ?></td></tr>
@@ -133,5 +126,18 @@ function ta(string $name): string
 
     <div class="actions"><button type="submit"><?= $id ? 'Update' : 'Save' ?></button></div>
 </form>
+<script>
+// Grow textareas to fit their text (fallback for browsers without CSS field-sizing); Enter is blocked in one-line fields.
+// JS sizing only where CSS field-sizing is missing: a fixed height would not re-fit the print layout.
+const native = CSS.supports('field-sizing', 'content');
+document.querySelectorAll('textarea.grow').forEach(t => {
+    if (t.classList.contains('line')) t.addEventListener('keydown', ev => { if (ev.key === 'Enter') ev.preventDefault(); });
+    if (native) return;
+    const fit = () => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; };
+    fit();
+    t.addEventListener('input', fit);
+    addEventListener('resize', fit);
+});
+</script>
 </body>
 </html>

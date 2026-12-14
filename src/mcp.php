@@ -46,7 +46,7 @@ function mcp_field_schema(): array
         'permanent_address' => "Parents' permanent address",
     ];
     $props = [];
-    foreach (FIELDS as $f) $props[$f] = ['type' => 'string', 'description' => $desc[$f]];
+    foreach (FIELDS as $f) $props[$f] = ['type' => 'string', 'description' => $desc[$f]] + (isset(LIMITS[$f]) ? ['maxLength' => LIMITS[$f]] : []);
     $props['title']['enum'] = ['श्री', 'श्रीमती', 'कु'];
     return $props;
 }
