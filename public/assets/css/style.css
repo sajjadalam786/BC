@@ -15,6 +15,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid #9ec1f5; backgrou
 
 .head-right { margin-left: 50%; display: grid; gap: 4px; }
 .head-right label { display: flex; gap: 6px; white-space: nowrap; }
+.head-right .screen-only { flex: 1; min-width: 0; display: flex; }
 .head-right input { flex: 1; min-width: 0; }
 
 .to { margin: 0; }
@@ -37,7 +38,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid #9ec1f5; backgrou
     background: repeating-linear-gradient(90deg, transparent 0 calc(1.5em - 1px), #000 calc(1.5em - 1px) 1.5em); border-left: 1px solid #000; width: calc(var(--n) * 1.5em + 1px); }
 .print-only { display: none !important; }
 .cells { white-space: nowrap; border-left: 1px solid #000; }
-.cells i { display: inline-block; width: 1.6em; text-align: center; font: 12pt/1.5 monospace; border-right: 1px solid #000; }
+.cells i { display: inline-block; width: 1.6em; height: 1.5em; vertical-align: middle; text-align: center; font: 12pt/1.5 monospace; border-right: 1px solid #000; }
 
 .indent { text-indent: 3em; text-align: justify; }
 .sign { text-align: right; margin: 28px 20px 4px; }
@@ -66,26 +67,33 @@ table.list th, table.list td { border: 1px solid #bbb; padding: 6px 8px; text-al
 }
 
 /* A4: one page, layout as the government form */
-@page { size: A4; margin: 10mm 12mm; }
+@page { size: A4; margin: 0; } /* 0 = no room for the browser's own header/footer text */
 @media print {
     body { background: #fff; font-size: 11pt; line-height: 1.4; }
     .toolbar, .actions, .screen-only { display: none !important; }
     .print-only { display: inline-block !important; }
-    .paper { box-shadow: none; margin: 0; padding: 0; max-width: none; }
+    .paper { box-shadow: none; margin: 0; padding: 8mm 12mm; max-width: none; }
+    .pv { display: inline !important; color: #000; border-bottom: 1px dotted #555; padding: 0 3px; overflow-wrap: anywhere; }
+    .pv.empty { display: inline-block !important; min-width: 9em; height: 1em; }
+    .head-right label { white-space: normal; align-items: baseline; }
+    .head-right .pv { flex: 1; min-width: 0; }
+    .pv.long { font-size: 9.5pt; }
+    .pv.xlong { font-size: 8.5pt; line-height: 1.3; }
+    .grid .pv { border: 0; white-space: pre-line; }
+    .grid .pv.empty { min-height: 1.2em; }
     input, select, textarea { color: #000; }
     select { appearance: none; -webkit-appearance: none; border: 0; padding: 0; }
     input[type=date]::-webkit-calendar-picker-indicator { display: none; }
     .head-right { gap: 0; }
     .to { margin: 4pt 0 0; }
     .subject { margin: 6pt 0; }
-    .body { line-height: 1.9; margin: 6pt 0; }
+    .body { line-height: 1.75; margin: 6pt 0; }
     .grid th small { font-size: 8.5pt; line-height: 1.2; }
     .grid td.sub { font-size: 10pt; }
     .grid td.sub small { font-size: 8pt; }
     .grid .boxes { font-size: 13pt; }
-    .grid textarea { resize: none; overflow: hidden; height: 3.6em; line-height: 1.3; }
     p { margin: 5pt 0; }
-    .sign { margin: 14pt 20pt 2pt; }
+    .sign { margin: 10pt 20pt 2pt; }
     .note { font-size: 10pt; }
     .office-head span { font-size: 10pt; }
     .office ul { margin: 4pt 0; }
