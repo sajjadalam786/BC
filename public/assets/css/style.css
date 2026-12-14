@@ -1,0 +1,56 @@
+* { box-sizing: border-box; }
+body { margin: 0; background: #e9e6df; font: 15px/1.6 "Noto Sans Devanagari", "Kohinoor Devanagari", "Mangal", sans-serif; color: #111; }
+
+.toolbar { max-width: 210mm; margin: 12px auto; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.toolbar a, .toolbar button, .actions button { background: #1f4e8c; color: #fff; border: 0; padding: 6px 14px; border-radius: 4px; text-decoration: none; cursor: pointer; font: inherit; }
+.ok { color: #176b2c; font-weight: 600; }
+.err { color: #b00020; font-weight: 600; }
+
+.paper { max-width: 210mm; margin: 0 auto 24px; background: #fff; padding: 14mm 14mm 10mm; box-shadow: 0 1px 6px rgba(0,0,0,.2); }
+
+input, select, textarea { font: inherit; color: #0b2a6b; border: 0; border-bottom: 1px dotted #555; background: transparent; padding: 0 4px; }
+input:focus, select:focus, textarea:focus { outline: 2px solid #9ec1f5; background: #f4f8ff; }
+.bad { background: #ffe5e8 !important; border-bottom: 2px solid #b00020; }
+.caps { text-transform: uppercase; }
+
+.head-right { margin-left: 50%; display: grid; gap: 4px; }
+.head-right label { display: flex; gap: 6px; white-space: nowrap; }
+.head-right input { flex: 1; min-width: 0; }
+
+.to { margin: 0; }
+.subject { text-align: center; text-decoration: underline; font-weight: 600; }
+.body { text-indent: 3em; text-align: justify; line-height: 2.1; }
+.body .short { width: 120px; }
+.body .medium { width: 260px; }
+.mirror { border-bottom: 1px dotted #555; padding: 0 6px; color: #0b2a6b; }
+
+.grid { width: 100%; border-collapse: collapse; border: 2px solid #000; }
+.grid th, .grid td { border: 1px solid #000; padding: 2px 6px; vertical-align: middle; }
+.grid th { text-align: left; font-weight: 500; width: 31%; }
+.grid th small { display: block; font-size: 12px; line-height: 1.3; }
+.grid td.sub { width: 19%; font-size: 14px; }
+.grid td.sub small { font-size: 11px; }
+.grid td input, .grid td textarea { width: 100%; border: 0; }
+.grid textarea { resize: vertical; }
+/* 12 printed boxes behind the Aadhaar digits */
+.grid input.boxes { font-family: monospace; font-size: 18px; padding: 0 0 0 .45em; letter-spacing: .9em; background: repeating-linear-gradient(90deg, transparent 0 calc(1.5em - 1px), #000 calc(1.5em - 1px) 1.5em); width: 18em; }
+
+.indent { text-indent: 3em; text-align: justify; }
+.sign { text-align: right; margin: 28px 20px 4px; }
+.note { border-bottom: 2px solid #000; padding-bottom: 4px; font-size: 14px; }
+.office-head { display: flex; justify-content: space-between; font-weight: 600; }
+.office-head span { font-weight: 400; font-size: 14px; }
+.office-foot { display: flex; justify-content: space-between; }
+.actions { text-align: center; margin-top: 16px; }
+
+table.list { width: 100%; border-collapse: collapse; background: #fff; }
+table.list th, table.list td { border: 1px solid #bbb; padding: 6px 8px; text-align: left; }
+
+@media print {
+    @page { size: A4; margin: 0; }
+    body { background: #fff; }
+    .toolbar, .actions { display: none; }
+    .paper { box-shadow: none; margin: 0; max-width: none; }
+    select { appearance: none; }
+    input[type=date]::-webkit-calendar-picker-indicator { display: none; }
+}
