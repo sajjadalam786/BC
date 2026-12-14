@@ -4,7 +4,7 @@ require __DIR__ . '/../../src/mcp.php';
 require __DIR__ . '/../../src/auth.php';
 require __DIR__ . '/../../src/migrate.php';
 require __DIR__ . '/../../src/settings.php';
-require __DIR__ . '/../../src/forms.php';
+require_once __DIR__ . '/../../src/forms.php';
 
 const PAGES = ['dashboard' => 'Dashboard', 'forms' => 'Forms', 'connections' => 'MCP Connections', 'settings' => 'Settings', 'system' => 'System'];
 

@@ -1,6 +1,7 @@
 <?php
 // Minimal MCP server (Streamable HTTP, stateless, JSON responses).
 require_once __DIR__ . '/declaration.php';
+require_once __DIR__ . '/forms.php';
 
 const MCP_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 
@@ -70,7 +71,78 @@ function mcp_tools(string $scope): array
             'inputSchema' => ['type' => 'object', 'properties' => ['id' => ['type' => 'integer'], 'confirm' => ['type' => 'boolean']], 'required' => ['id', 'confirm']],
             'annotations' => ['destructiveHint' => true]];
     }
-    return $tools;
+    return array_merge($tools, array_values(array_map(fn($t) => $t['def'], array_filter(mcp_form_tools(), fn($t) => $scope === 'write' || !$t['write']))));
+}
+
+/** Tools generated from FORM_TYPES entries that carry an 'mcp' block: name => [def, write, action, type]. */
+function mcp_form_tools(): array
+{
+    $out = [];
+    foreach (FORM_TYPES as $key => $t) {
+        if (!isset($t['mcp'])) continue;
+        $m = $t['mcp'];
+        $n = $m['tool'];
+        $props = [];
+        foreach ($m['fields'] as $f) {
+            $props[$f] = ['type' => 'string', 'description' => $m['desc'][$f] ?? $f]
+                + (isset($m['limits'][$f]) ? ['maxLength' => $m['limits'][$f]] : [])
+                + (isset($m['enums'][$f]) ? ['enum' => $m['enums'][$f]] : []);
+        }
+        $id = ['id' => ['type' => 'integer']];
+        $add = function (string $name, bool $write, string $action, string $desc, array $schema, array $extra = []) use (&$out, $key) {
+            $out[$name] = ['def' => ['name' => $name, 'description' => $desc, 'inputSchema' => ['type' => 'object'] + $schema] + $extra, 'write' => $write, 'action' => $action, 'type' => $key];
+        };
+        $add("list_{$n}s", false, 'list', "List saved forms: {$m['label']} Newest first, optional search by name.",
+            ['properties' => ['search' => ['type' => 'string'], 'limit' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 100]]]);
+        $add("get_{$n}", false, 'get', "Get one form by id with all fields and its print URL: {$m['label']}", ['properties' => $id, 'required' => ['id']]);
+        $add("create_{$n}", true, 'create', "Fill and save a new form: {$m['label']} Returns the new id and print URL.", ['properties' => $props, 'required' => $m['required']]);
+        $add("update_{$n}", true, 'update', "Update a saved form ({$t['title']}). Send id plus only the fields to change.", ['properties' => $id + $props, 'required' => ['id']]);
+        $add("delete_{$n}", true, 'delete', "Permanently delete a form ({$t['title']}). Ask the user first; pass confirm=true.",
+            ['properties' => $id + ['confirm' => ['type' => 'boolean']], 'required' => ['id', 'confirm']], ['annotations' => ['destructiveHint' => true]]);
+    }
+    return $out;
+}
+
+function mcp_call_form(array $tool, array $args, string $baseUrl): array
+{
+    $t = FORM_TYPES[$tool['type']];
+    $m = $t['mcp'];
+    $json = fn($v) => json_encode($v, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
+    $url = fn($id) => "$baseUrl/{$t['page']}?id=$id";
+    $id = (int)($args['id'] ?? 0);
+
+    switch ($tool['action']) {
+        case 'list':
+            $q = trim((string)($args['search'] ?? ''));
+            $limit = max(1, min(100, (int)($args['limit'] ?? 20)));
+            $where = "? = ''" . implode('', array_map(fn($c) => " OR $c LIKE ?", $t['search']));
+            $st = db()->prepare('SELECT id, ' . implode(', ', array_keys($t['cols'])) . ", created_at FROM {$t['table']} WHERE $where ORDER BY id DESC LIMIT $limit");
+            $st->execute(array_merge([$q], array_fill(0, count($t['search']), "%$q%")));
+            return mcp_text($json($st->fetchAll()));
+        case 'get':
+            $row = $m['find']($id);
+            return $row ? mcp_text($json($row + ['url' => $url($id)])) : mcp_text('Not found', true);
+        case 'delete':
+            if (($args['confirm'] ?? false) !== true) return mcp_text('Not deleted: pass confirm=true after the user agrees.', true);
+            $st = db()->prepare("DELETE FROM {$t['table']} WHERE id = ?");
+            $st->execute([$id]);
+            return $st->rowCount() ? mcp_text("Deleted #$id") : mcp_text('Not found', true);
+        case 'create':
+        case 'update':
+            $in = $args;
+            if ($tool['action'] === 'update') {
+                $existing = $m['find']($id);
+                if (!$existing) return mcp_text('Not found', true);
+                $in = array_intersect_key($args, array_flip($m['fields'])) + $existing;
+            } else {
+                $id = 0;
+            }
+            [$d, $err] = $m['validate']($in);
+            if ($err) return mcp_text("Validation failed:\n" . $json($err), true);
+            $id = $m['save']($d, $id);
+            return mcp_text($json(['id' => $id, 'url' => $url($id)]));
+    }
+    return mcp_text('Unknown tool', true);
 }
 
 function mcp_text(string $text, bool $isError = false): array
@@ -83,6 +155,8 @@ function mcp_call(string $name, array $args, string $scope, string $baseUrl): ar
     $allowed = array_column(mcp_tools($scope), 'name');
     if (!in_array($name, $allowed, true)) return mcp_text("Tool '$name' not available for this connection.", true);
     $json = fn($v) => json_encode($v, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
+    $generated = mcp_form_tools();
+    if (isset($generated[$name])) return mcp_call_form($generated[$name], $args, $baseUrl);
 
     switch ($name) {
         case 'list_declarations':
