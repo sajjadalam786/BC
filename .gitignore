@@ -1,0 +1,8 @@
+.env
+.env.*
+!.env.example
+storage/tmp/*
+storage/logs/*
+!storage/tmp/.gitkeep
+!storage/logs/.gitkeep
+.DS_Store

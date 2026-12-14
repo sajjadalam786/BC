@@ -1,0 +1,3 @@
+# The project root must never be web-served (it holds .env, src/, storage/).
+# On Hostinger only public_html/ is the web root. This file protects local XAMPP setups where htdocs/BC/ is reachable.
+Require all denied
