@@ -4,6 +4,7 @@ require __DIR__ . '/../../src/mcp.php';
 require __DIR__ . '/../../src/auth.php';
 require __DIR__ . '/../../src/migrate.php';
 require __DIR__ . '/../../src/settings.php';
+require __DIR__ . '/../../src/forms.php';
 
 const PAGES = ['dashboard' => 'Dashboard', 'forms' => 'Forms', 'connections' => 'MCP Connections', 'settings' => 'Settings', 'system' => 'System'];
 
@@ -46,8 +47,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 db()->prepare('UPDATE mcp_connections SET revoked_at = NOW() WHERE id = ? AND revoked_at IS NULL')->execute([(int)$_POST['id']]);
                 go('connections', 'ok', 'Connection revoked.');
             case 'delete_form':
-                db()->prepare('DELETE FROM declarations WHERE id = ?')->execute([(int)$_POST['id']]);
-                go('forms', 'ok', 'Form #' . (int)$_POST['id'] . ' deleted.');
+                $type = FORM_TYPES[$_POST['type'] ?? ''] ?? FORM_TYPES['birth_declaration'];
+                db()->prepare("DELETE FROM {$type['table']} WHERE id = ?")->execute([(int)$_POST['id']]);
+                $_SESSION['flash'] = ['type' => 'ok', 'text' => 'Form #' . (int)$_POST['id'] . ' deleted.'];
+                header('Location: ?page=forms&type=' . urlencode($_POST['type'] ?? ''));
+                exit;
             case 'sync':
                 [$applied, $err] = migrations_run();
                 if ($err) go('system', 'err', "Sync stopped at $err" . ($applied ? ' (applied: ' . implode(', ', $applied) . ')' : ''));
@@ -73,13 +77,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 // CSV export streams directly, no layout.
 if (admin_id() && $installed && ($_GET['export'] ?? '') === 'forms') {
+    $key = isset(FORM_TYPES[$_GET['type'] ?? '']) ? $_GET['type'] : 'birth_declaration';
     header('Content-Type: text/csv; charset=utf-8');
-    header('Content-Disposition: attachment; filename="forms-' . date('Y-m-d') . '.csv"');
+    header('Content-Disposition: attachment; filename="' . $key . '-' . date('Y-m-d') . '.csv"');
     $out = fopen('php://output', 'w');
     fwrite($out, "\xEF\xBB\xBF"); // BOM so Excel reads Marathi correctly
-    fputcsv($out, array_merge(['id'], FIELDS, ['created_at']));
-    $st = db()->query('SELECT id, ' . implode(', ', FIELDS) . ', created_at FROM declarations ORDER BY id');
-    while ($r = $st->fetch()) fputcsv($out, $r);
+    $st = db()->query('SELECT * FROM ' . FORM_TYPES[$key]['table'] . ' ORDER BY id');
+    $first = true;
+    while ($r = $st->fetch()) {
+        if ($first) fputcsv($out, array_keys($r));
+        $first = false;
+        fputcsv($out, $r);
+    }
     exit;
 }
 

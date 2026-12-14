@@ -120,3 +120,12 @@ body.bare { align-items: center; justify-content: center; }
     .kv dd { margin-bottom: 8px; }
     .pager { flex-direction: column; gap: 8px; }
 }
+
+/* Form type tabs, grouped by category */
+.tabs { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 16px; }
+.tab-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.tab-group > span { text-transform: uppercase; letter-spacing: .3px; margin-right: 4px; }
+.tab { padding: 6px 12px; border: 1px solid var(--line); border-radius: 99px; background: #fff; color: var(--text); font-size: 13px; }
+.tab:hover { text-decoration: none; background: #f9fafb; }
+.tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+@media screen and (max-width: 760px) { .tab-group { overflow-x: auto; flex-wrap: nowrap; } .tab { white-space: nowrap; } }
