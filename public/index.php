@@ -28,6 +28,12 @@ function f(string $name, string $type = 'text', string $extra = ''): string
     $title = isset($errors[$name]) ? ' title="' . e($errors[$name]) . '"' : '';
     return "<input type=\"$type\" name=\"$name\" value=\"" . e($row[$name] ?? '') . "\"$cls$title $extra>";
 }
+/** Print-only row of $n boxed cells, one character each, like the paper form. */
+function cells(?string $v, int $n): string
+{
+    $c = str_split(str_pad((string)$v, $n));
+    return '<span class="cells print-only">' . implode('', array_map(fn($ch) => '<i>' . e(trim($ch)) . '</i>', $c)) . '</span>';
+}
 function ta(string $name): string
 {
     global $row, $errors;
@@ -84,16 +90,16 @@ function ta(string $name): string
         <tr><th rowspan="2">बालकाचे नाव<small>Child name</small></th><td class="sub">मराठी</td><td><?= f('child_name_mr') ?></td></tr>
         <tr><td class="sub">इंग्रजी <small>(Capital letter)</small></td><td><?= f('child_name_en', 'text', 'class="caps"') ?></td></tr>
 
-        <tr><th rowspan="2">जन्म दिनांक<small>Birth Date</small></th><td class="sub">अंकी</td><td><?= f('birth_date', 'date') ?></td></tr>
+        <tr><th rowspan="2">जन्म दिनांक<small>Birth Date</small></th><td class="sub">अंकी</td><td><span class="screen-only"><?= f('birth_date', 'date') ?></span><?= cells($row['birth_date'] ? date('dmY', strtotime($row['birth_date'])) : '', 8) ?></td></tr>
         <tr><td class="sub">अक्षरी</td><td><?= f('birth_date_words') ?></td></tr>
 
         <tr><th rowspan="2">आईचे पूर्ण नाव<small>Mother's full Name</small></th><td class="sub">मराठी</td><td><?= f('mother_name_mr') ?></td></tr>
         <tr><td class="sub">इंग्रजी <small>(Capital letter)</small></td><td><?= f('mother_name_en', 'text', 'class="caps"') ?></td></tr>
-        <tr><th colspan="2">आईचा आधार कार्ड क्रमांक (असल्यास)</th><td><?= f('mother_aadhaar', 'text', 'class="boxes" inputmode="numeric" maxlength="12" pattern="\d{12}"') ?></td></tr>
+        <tr><th colspan="2">आईचा आधार कार्ड क्रमांक (असल्यास)</th><td><span class="screen-only"><?= f('mother_aadhaar', 'text', 'class="boxes" inputmode="numeric" maxlength="12" pattern="\d{12}"') ?></span><?= cells($row['mother_aadhaar'], 12) ?></td></tr>
 
         <tr><th rowspan="2">वडिलांचे पूर्ण नाव<small>Father's full Name</small></th><td class="sub">मराठी</td><td><?= f('father_name_mr') ?></td></tr>
         <tr><td class="sub">इंग्रजी <small>(Capital letter)</small></td><td><?= f('father_name_en', 'text', 'class="caps"') ?></td></tr>
-        <tr><th colspan="2">वडिलांचा आधार कार्ड क्रमांक (असल्यास)</th><td><?= f('father_aadhaar', 'text', 'class="boxes" inputmode="numeric" maxlength="12" pattern="\d{12}"') ?></td></tr>
+        <tr><th colspan="2">वडिलांचा आधार कार्ड क्रमांक (असल्यास)</th><td><span class="screen-only"><?= f('father_aadhaar', 'text', 'class="boxes" inputmode="numeric" maxlength="12" pattern="\d{12}"') ?></span><?= cells($row['father_aadhaar'], 12) ?></td></tr>
 
         <tr><th>जन्माच्या वेळी आई वडिलांचा पत्ता<small>Address - At time of Birth</small></th><td colspan="2"><?= ta('address_at_birth') ?></td></tr>
         <tr><th>आई वडिलांचा कायमचा पत्ता<small>Permanent Address</small></th><td colspan="2"><?= ta('permanent_address') ?></td></tr>
